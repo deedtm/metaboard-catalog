@@ -1,7 +1,95 @@
 {
   "schemaVersion": 1,
   "catalogName": "MetaBoard Community Catalog",
-  "updatedAt": "2026-12-30T15:00:00.000Z",
-  "totalCount": 0,
-  "games": []
+  "updatedAt": "2026-12-30T15:10:00.000Z",
+  "totalCount": 3,
+  "games": [
+    {
+      "id": "connect-four",
+      "version": "1.0.0",
+      "name": {
+        "ru": "Четыре в ряд",
+        "en": "Connect Four"
+      },
+      "description": {
+        "ru": "Бросай фишки в столбцы и собери 4 подряд по прямой или диагонали.",
+        "en": "Drop discs into columns and connect 4 in a row, column, or diagonal."
+      },
+      "author": {
+        "name": "MetaBoard",
+        "handle": "metaboard",
+        "url": "https://github.com/deedtm/metaboard",
+        "verified": true
+      },
+      "tags": ["beginner", "grid", "abstract", "2p"],
+      "minPlayers": 2,
+      "maxPlayers": 2,
+      "surfaceKind": "grid",
+      "accentColor": "#e07a5f",
+      "iconSvg": "<svg viewBox=\"0 0 40 40\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"3\" y=\"3\" width=\"34\" height=\"34\" rx=\"9\" fill=\"#3b97d3\"/><circle cx=\"13\" cy=\"14\" r=\"4.2\" fill=\"#fff\"/><circle cx=\"27\" cy=\"14\" r=\"4.2\" fill=\"#df5f43\"/><circle cx=\"13\" cy=\"26\" r=\"4.2\" fill=\"#df5f43\"/><circle cx=\"27\" cy=\"26\" r=\"4.2\" fill=\"#f6c453\"/></svg>",
+      "bundleUrl": "https://deedtm.github.io/metaboard-catalog/games/connect-four/bundle.mjs",
+      "sha256": "19302a72a03ec1e7226e9f94f37e59e5a223e700eae99a52f8fbba756c29ea0e",
+      "downloads": 0,
+      "tier": "community",
+      "publishedAt": "2026-12-30T15:05:00.000Z"
+    },
+    {
+      "id": "corners",
+      "version": "1.0.0",
+      "name": {
+        "ru": "Уголки",
+        "en": "Corners"
+      },
+      "description": {
+        "ru": "Переведи все свои фишки в противоположный угол раньше соперника.",
+        "en": "Race all your pieces into the opposite corner before your opponent."
+      },
+      "author": {
+        "name": "MetaBoard",
+        "handle": "metaboard",
+        "url": "https://github.com/deedtm/metaboard",
+        "verified": true
+      },
+      "tags": ["intermediate", "grid", "strategy", "2p"],
+      "minPlayers": 2,
+      "maxPlayers": 2,
+      "surfaceKind": "grid",
+      "accentColor": "#269486",
+      "iconSvg": "<svg viewBox=\"0 0 40 40\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"3\" y=\"3\" width=\"34\" height=\"34\" rx=\"9\" fill=\"#269486\"/><polygon points=\"10,30 10,16 24,30\" fill=\"#fff\" opacity=\"0.92\"/><polygon points=\"30,10 30,24 16,10\" fill=\"#f6c453\"/></svg>",
+      "bundleUrl": "https://deedtm.github.io/metaboard-catalog/games/corners/bundle.mjs",
+      "sha256": "c74066b64ebffd38f290ae8f858d4434cb864ba98ebc4dea6cfa5dafca038780",
+      "downloads": 0,
+      "tier": "community",
+      "publishedAt": "2026-12-30T15:07:00.000Z"
+    },
+    {
+      "id": "memory-duel",
+      "version": "1.0.0",
+      "name": {
+        "ru": "Мемори-дуэль",
+        "en": "Memory Duel"
+      },
+      "description": {
+        "ru": "Открывай пары карточек на 2–6 игроков; в режиме с ловушками можно потерять очко!",
+        "en": "Match hidden card pairs for 2–6 players; trap cards deduct a point!"
+      },
+      "author": {
+        "name": "MetaBoard",
+        "handle": "metaboard",
+        "url": "https://github.com/deedtm/metaboard",
+        "verified": true
+      },
+      "tags": ["advanced", "grid", "memory", "multiplayer"],
+      "minPlayers": 2,
+      "maxPlayers": 6,
+      "surfaceKind": "grid",
+      "accentColor": "#6f52d4",
+      "iconSvg": "<svg viewBox=\"0 0 40 40\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"3\" y=\"3\" width=\"34\" height=\"34\" rx=\"9\" fill=\"#6f52d4\"/><rect x=\"8\" y=\"10\" width=\"11\" height=\"20\" rx=\"3\" fill=\"#fff\" opacity=\"0.92\"/><rect x=\"21\" y=\"10\" width=\"11\" height=\"20\" rx=\"3\" fill=\"#f6c453\"/><text x=\"13.5\" y=\"24\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"900\" fill=\"#6f52d4\">?</text><text x=\"26.5\" y=\"24\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"900\" fill=\"#1f2436\">★</text></svg>",
+      "bundleUrl": "https://deedtm.github.io/metaboard-catalog/games/memory-duel/bundle.mjs",
+      "sha256": "83e21c5bd8c855cce355e303a03c1754c544a137169df1a7842f182c9e1d0d40",
+      "downloads": 0,
+      "tier": "community",
+      "publishedAt": "2026-12-30T15:09:00.000Z"
+    }
+  ]
 }
