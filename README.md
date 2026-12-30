@@ -13,7 +13,7 @@ The curated index of community-made game modules for **[MetaBoard](https://deedt
 2. This repository stores the approved catalog showcase (`index.json`) — metadata, author attribution, bundle URL, and a pinned **SHA-256 checksum**.
 3. Community games can be hosted in their author's own repository (recommended at scale) or kept in `games/<id>/` for official MetaBoard reference examples.
 4. Every Pull Request triggers an automated review workflow that checks:
-   - `index.json` schema, unique game IDs, and required author fields
+   - `index.json` schema, unique game IDs, and `author.name` (plus recommended `author.handle` / `url`)
    - Exact SHA-256 integrity of each bundle
    - Static security scan (blocks network calls, `eval`, cookies, storage access, redirects, Node APIs)
    - Runtime `validateGameModule()` contract checks across player counts & spectator view
@@ -24,15 +24,16 @@ Three starter games of escalating complexity demonstrate the exact same contract
 
 | Level | Game | What it demonstrates |
 | --- | --- | --- |
-| Beginner | `connect-four` | Simple 8×8 grid game, gravity drop, 4-in-a-row win detection, basic icon |
-| Intermediate | `corners` | Multi-step selection, BFS jump chains, `flipForSeat1`, `settingsSchema`, `modeRules`, HUD, cues |
-| Advanced | `memory-duel` | 2–6 players, secret card hiding (`projectState`), traps mode, bonus turns, scoped CSS animations |
+| Beginner | [`connect-four`](games/connect-four/) | Grid game (default 8×8, adapts to 6×7–10×10), gravity drop, 4-in-a-row win detection, basic icon |
+| Intermediate | [`corners`](games/corners/) | Multi-step selection, BFS jump chains, `flipForSeat1`, `settingsSchema`, `modeRules`, HUD, cues |
+| Advanced | [`memory-duel`](games/memory-duel/) | 2–6 players, secret card hiding (`projectState`), traps mode, bonus turns, prefixed CSS styles & transitions |
 
 ## Submitting a Game
 
-1. Scaffold and validate your game using the tools in `deedtm/metaboard`:
+1. In `deedtm/metaboard` (after `npm ci && npm run build:packages`), scaffold, bundle, and validate your game:
    ```bash
    npm run create-game my-game
+   npx esbuild ./my-game/index.ts --bundle --format=esm --platform=neutral --target=es2022 --outfile=./my-game/bundle.mjs
    npm run validate-game ./my-game/bundle.mjs
    ```
 2. Host your compiled `bundle.mjs` over HTTPS with CORS enabled (e.g., GitHub Releases / GitHub Pages).

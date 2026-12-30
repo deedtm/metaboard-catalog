@@ -1,0 +1,14 @@
+{
+  "id": "memory-duel",
+  "version": "1.0.0",
+  "author": {
+    "name": "MetaBoard",
+    "handle": "metaboard",
+    "url": "https://github.com/deedtm/metaboard",
+    "verified": true
+  },
+  "license": "GPL-3.0-or-later",
+  "tags": ["advanced", "grid", "memory", "multiplayer"],
+  "tier": "community",
+  "minCoreVersion": "0.1.0"
+}
