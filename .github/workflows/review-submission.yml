@@ -1,0 +1,115 @@
+name: Review Game Submission
+
+on:
+  pull_request:
+    paths:
+      - 'index.json'
+      - 'games/**'
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout catalog PR
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Checkout MetaBoard SDK validator
+        uses: actions/checkout@v4
+        with:
+          repository: deedtm/metaboard
+          path: .metaboard-sdk
+
+      - name: Build MetaBoard core validator
+        working-directory: .metaboard-sdk
+        run: npm ci && npm run build:packages
+
+      - name: Validate index.json schema, author metadata & game bundles
+        run: |
+          node --input-type=module -e '
+            import fs from "node:fs";
+            import path from "node:path";
+            import crypto from "node:crypto";
+            import { execFileSync } from "node:child_process";
+
+            const idx = JSON.parse(fs.readFileSync("index.json", "utf8"));
+            if (idx.schemaVersion !== 1 || !Array.isArray(idx.games)) {
+              throw new Error("Invalid index.json: schemaVersion must be 1 and games must be an array");
+            }
+            const seen = new Set();
+            const rows = [];
+            for (const g of idx.games) {
+              if (!g.id || seen.has(g.id)) {
+                throw new Error("Duplicate or missing game id: " + String(g.id));
+              }
+              seen.add(g.id);
+              if (!g.author || !g.author.name || typeof g.author.name !== "string") {
+                throw new Error("Game " + g.id + " must include author.name");
+              }
+              if (!g.bundleUrl || !g.sha256 || !/^[a-f0-9]{64}$/i.test(g.sha256)) {
+                throw new Error("Game " + g.id + " must include bundleUrl and valid 64-hex sha256");
+              }
+
+              const localBundle = path.join("games", g.id, "bundle.mjs");
+              let text;
+              let source;
+              if (fs.existsSync(localBundle)) {
+                text = fs.readFileSync(localBundle, "utf8");
+                source = "PR file";
+              } else {
+                const res = await fetch(g.bundleUrl);
+                if (!res.ok) throw new Error("Failed to download " + g.id + ": HTTP " + res.status);
+                text = await res.text();
+                source = "remote URL";
+              }
+
+              const hash = crypto.createHash("sha256").update(text).digest("hex");
+              if (hash.toLowerCase() !== g.sha256.toLowerCase()) {
+                throw new Error(
+                  "SHA-256 mismatch for " + g.id + " (expected " + g.sha256 + ", got " + hash + ")"
+                );
+              }
+              const tmp = "/tmp/" + g.id + ".mjs";
+              fs.writeFileSync(tmp, text);
+              execFileSync("node", [".metaboard-sdk/scripts/validate-game.mjs", tmp], { stdio: "inherit" });
+              const badge = g.author.verified ? "Verified" : "Community";
+              rows.push(
+                `| \`${g.id}\` | v${g.version} | ${g.author.name} (${badge}) | ${source} | \`${hash.slice(0, 12)}…\` | PASS |`
+              );
+            }
+
+            const report = [
+              "## Automated Game Catalog Review",
+              "",
+              rows.length > 0
+                ? "| Game ID | Version | Author | Source | SHA-256 | Status |\n| --- | --- | --- | --- | --- | --- |\n" + rows.join("\n")
+                : "Catalog index is valid (0 games).",
+              "",
+              "All static security checks, SHA-256 checksums, and MetaBoard contract tests passed."
+            ].join("\n");
+            fs.writeFileSync("/tmp/review-report.md", report);
+          '
+
+      - name: Comment validation summary
+        if: always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const body = fs.existsSync('/tmp/review-report.md')
+              ? fs.readFileSync('/tmp/review-report.md', 'utf8')
+              : '## Automated Game Catalog Review\n\nValidation failed — please inspect the workflow logs.';
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body
+            });
