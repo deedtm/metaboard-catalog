@@ -1,11 +1,12 @@
 import { cornersModule } from './game.js';
-import { CORNERS_STYLES, cornersUiPlugin } from './ui.js';
+import { cornersUiPlugin, CORNERS_STYLES } from './ui.js';
+import { cornersSurgeInteraction } from './interactions.js';
 
-export { cornersModule, cornersUiPlugin };
+export { cornersModule, cornersUiPlugin, cornersSurgeInteraction };
 
 export default {
   module: cornersModule,
   ui: cornersUiPlugin,
   styles: CORNERS_STYLES,
-  interactions: []
+  interactions: [cornersSurgeInteraction]
 };

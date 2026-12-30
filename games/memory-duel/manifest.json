@@ -1,6 +1,6 @@
 {
   "id": "memory-duel",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": {
     "name": "MetaBoard",
     "handle": "metaboard",
@@ -8,7 +8,12 @@
     "verified": true
   },
   "license": "GPL-3.0-or-later",
-  "tags": ["advanced", "grid", "memory", "multiplayer"],
+  "tags": [
+    "advanced",
+    "grid",
+    "memory",
+    "multiplayer"
+  ],
   "tier": "community",
   "minCoreVersion": "0.1.0"
 }

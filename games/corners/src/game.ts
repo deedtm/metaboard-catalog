@@ -1,7 +1,8 @@
 /**
  * Level 2 (Intermediate) MetaBoard reference game: Corners ("Уголки").
  * Demonstrates: settingsSchema + modeRules, flipForSeat1 perspective rotation,
- * multi-hop BFS jump chains, custom HUD + summary badge, sound/haptic cues.
+ * full 1+1 round pacing, multi-hop BFS jump chains, turn-entry match-point cues,
+ * audio/haptics, custom HUD, and Chaos Mode interaction (corners-surge).
  */
 
 export type CornersSize = '3x3' | '2x3';
@@ -17,7 +18,9 @@ export interface CornersState {
   size: CornersSize;
   diagonalJumps: boolean;
   turnSeat: number;
+  turnsInRound: 0 | 1;
   board: Array<number | null>;
+  cellSeq: number[];
   lastMove: { from: CornersCoord; to: CornersCoord; jumps: number } | null;
   winnerSeat: number | null;
   finished: boolean;
@@ -27,9 +30,14 @@ export interface CornersState {
 export interface CornersPublicState extends Omit<CornersState, 'seq'> {
   homeCounts: [number, number];
   homeTarget: number;
+  seq: number;
 }
 
-function getCornerZones(rows: number, cols: number, size: CornersSize): {
+const ACCENT = '#269486';
+const P0_COLOR = '#df5f43';
+const P1_COLOR = '#269486';
+
+export function getCornerZones(rows: number, cols: number, size: CornersSize): {
   p0Start: CornersCoord[];
   p1Start: CornersCoord[];
 } {
@@ -93,7 +101,7 @@ export function getCornersLegalTargets(
   return targets;
 }
 
-function countInTarget(
+export function countCornersInTarget(
   board: readonly (number | null)[],
   rows: number,
   cols: number,
@@ -115,8 +123,8 @@ export const cornersModule = {
   id: 'corners',
   name: { ru: 'Уголки', en: 'Corners' },
   description: {
-    ru: 'Переведи все свои фишки в противоположный угол раньше соперника.',
-    en: 'Race all your pieces into the opposite corner before your opponent.'
+    ru: 'Переведи все свои фишки в противоположный угол; комбо-прыжки открывают хаос-бонус!',
+    en: 'Race your pieces into the opposite corner; jump chains trigger a Chaos surge!'
   },
   rules: [
     {
@@ -139,25 +147,25 @@ export const cornersModule = {
     },
     diagonalJumps: {
       true: [
-        { ru: 'Разрешены диагональные прыжки через фишки.', en: 'Diagonal jump chains are enabled.' }
+        { ru: 'Разрешены прыжки через фишки по диагонали.', en: 'Diagonal jump chains are enabled.' }
       ],
       false: [
-        { ru: 'Прыжки только по вертикали и горизонтали.', en: 'Jumps are strictly orthogonal.' }
+        { ru: 'Прыжки только по вертикали и горизонтали.', en: 'Orthogonal jumps only.' }
       ]
     }
   },
   icon: 'corners',
-  accentColor: '#269486',
+  accentColor: ACCENT,
   minPlayers: 2,
   maxPlayers: 2,
-  estimatedRounds: 22,
+  estimatedRounds: 16,
   flipForSeat1: true,
   surfaceRequirement: {
     kind: 'grid' as const,
-    minRows: 8,
-    maxRows: 8,
-    minCols: 8,
-    maxCols: 8,
+    minRows: 6,
+    maxRows: 10,
+    minCols: 6,
+    maxCols: 10,
     preferredRows: 8,
     preferredCols: 8,
     gridStyle: 'checkered' as const
@@ -171,13 +179,19 @@ export const cornersModule = {
       options: [
         {
           value: '3x3',
-          label: { ru: 'Классика (9 фишек)', en: 'Classic (9 pieces)' },
-          description: { ru: 'Полный квадрат 3×3', en: 'Full 3×3 corner' }
+          label: { ru: 'Классика 3×3', en: 'Classic 3×3' },
+          description: {
+            ru: 'По 9 фишек в каждом углу',
+            en: '9 pieces in each corner'
+          }
         },
         {
           value: '2x3',
-          label: { ru: 'Блиц (6 фишек)', en: 'Blitz (6 pieces)' },
-          description: { ru: 'Быстрая гонка 2×3', en: 'Fast 2×3 race' }
+          label: { ru: 'Быстрый 2×3', en: 'Fast 2×3' },
+          description: {
+            ru: 'По 6 фишек для короткой партии',
+            en: '6 pieces for a quicker match'
+          }
         }
       ]
     },
@@ -192,6 +206,16 @@ export const cornersModule = {
       defaultValue: false
     }
   ],
+  switchCue: {
+    sound: {
+      id: 'crn-switch',
+      tones: [
+        { freq: 349, endFreq: 466, durationMs: 85, wave: 'triangle', gain: 0.08, filterHz: 1500 },
+        { freq: 523, delayMs: 70, durationMs: 95, wave: 'sine', gain: 0.06, filterHz: 1750 }
+      ]
+    },
+    haptic: { pattern: [18], reason: 'switch' as const }
+  },
 
   createInitialState(ctx: {
     settings: Record<string, unknown>;
@@ -203,9 +227,16 @@ export const cornersModule = {
     const size: CornersSize = ctx.settings.size === '2x3' ? '2x3' : '3x3';
     const diagonalJumps = Boolean(ctx.settings.diagonalJumps);
     const board = Array<number | null>(rows * cols).fill(null);
+    const cellSeq = Array<number>(rows * cols).fill(0);
     const { p0Start, p1Start } = getCornerZones(rows, cols, size);
-    for (const c of p0Start) board[c.row * cols + c.col] = 0;
-    for (const c of p1Start) board[c.row * cols + c.col] = 1;
+    for (const c of p0Start) {
+      board[c.row * cols + c.col] = 0;
+      cellSeq[c.row * cols + c.col] = ctx.actionSeq;
+    }
+    for (const c of p1Start) {
+      board[c.row * cols + c.col] = 1;
+      cellSeq[c.row * cols + c.col] = ctx.actionSeq;
+    }
 
     return {
       rows,
@@ -213,7 +244,9 @@ export const cornersModule = {
       size,
       diagonalJumps,
       turnSeat: 0,
+      turnsInRound: 0,
       board,
+      cellSeq,
       lastMove: null,
       winnerSeat: null,
       finished: false,
@@ -222,7 +255,7 @@ export const cornersModule = {
   },
 
   projectState(state: CornersState): CornersPublicState {
-    const homeCounts = countInTarget(state.board, state.rows, state.cols, state.size);
+    const homeCounts = countCornersInTarget(state.board, state.rows, state.cols, state.size);
     const homeTarget = state.size === '2x3' ? 6 : 9;
     return {
       rows: state.rows,
@@ -230,7 +263,9 @@ export const cornersModule = {
       size: state.size,
       diagonalJumps: state.diagonalJumps,
       turnSeat: state.turnSeat,
+      turnsInRound: state.turnsInRound,
       board: [...state.board],
+      cellSeq: [...state.cellSeq],
       lastMove: state.lastMove
         ? {
             from: { ...state.lastMove.from },
@@ -241,7 +276,8 @@ export const cornersModule = {
       winnerSeat: state.winnerSeat,
       finished: state.finished,
       homeCounts,
-      homeTarget
+      homeTarget,
+      seq: state.seq
     };
   },
 
@@ -260,23 +296,71 @@ export const cornersModule = {
     const items = [];
     for (let r = 0; r < pub.rows; r += 1) {
       for (let c = 0; c < pub.cols; c += 1) {
-        const owner = pub.board[r * pub.cols + c];
+        const idx = r * pub.cols + c;
+        const owner = pub.board[idx];
         if (owner === null) continue;
         const isLast = pub.lastMove?.to.row === r && pub.lastMove?.to.col === c;
         items.push({
           row: r,
           col: c,
           gameId: 'corners',
-          accentColor: owner === 0 ? '#df5f43' : '#269486',
+          accentColor: owner === 0 ? P0_COLOR : P1_COLOR,
           kind: 'pawn',
           ownerSeat: owner,
-          lastTouchedSeq: isLast ? 2 : 1,
+          lastTouchedSeq: pub.cellSeq[idx] || pub.seq || 1,
           phantomSlot: 'bottomRight' as const,
+          tooltip: {
+            ru: owner === 0 ? 'Уголки: И1' : 'Уголки: И2',
+            en: owner === 0 ? 'Corners: P1' : 'Corners: P2'
+          },
           ...(isLast ? { variant: 'last' } : {})
         });
       }
     }
     return items;
+  },
+
+  getTurnEntryCues(
+    state: CornersState,
+    activeSeat: number,
+    context?: { fromSwitch: boolean; prevState?: CornersState }
+  ) {
+    if (state.finished || activeSeat !== state.turnSeat) return [];
+    const homeTarget = state.size === '2x3' ? 6 : 9;
+    const counts = countCornersInTarget(state.board, state.rows, state.cols, state.size);
+    const opp = (state.turnSeat + 1) % 2;
+    const isMatchPoint = counts[opp] === homeTarget - 1;
+    if (!isMatchPoint) return [];
+    const prevCounts = context?.prevState
+      ? countCornersInTarget(
+          context.prevState.board,
+          context.prevState.rows,
+          context.prevState.cols,
+          context.prevState.size
+        )
+      : [0, 0];
+    if (!(context?.fromSwitch ?? true) && prevCounts[opp] === homeTarget - 1) return [];
+    return [
+      {
+        gameId: 'corners',
+        type: 'matchPoint',
+        banner: {
+          text: { ru: 'ФИНИШНАЯ ПРЯМАЯ!', en: 'MATCH POINT!' },
+          color: opp === 0 ? P0_COLOR : P1_COLOR,
+          style: 'splash' as const,
+          tiltDeg: 4,
+          durationMs: 840
+        },
+        sound: {
+          id: 'crn-match-point',
+          tones: [
+            { freq: 440, durationMs: 85, wave: 'triangle', gain: 0.1, filterHz: 1600 },
+            { freq: 587, delayMs: 80, durationMs: 110, wave: 'triangle', gain: 0.1, filterHz: 1900 }
+          ]
+        },
+        haptic: { pattern: [22, 20], reason: 'threat' as const }
+      }
+    ];
   },
 
   applyAction(
@@ -327,17 +411,24 @@ export const cornersModule = {
     }
 
     const nextBoard = [...state.board];
+    const nextCellSeq = [...state.cellSeq];
     nextBoard[fr * state.cols + fc] = null;
+    nextCellSeq[fr * state.cols + fc] = 0;
     nextBoard[tr * state.cols + tc] = seat;
+    nextCellSeq[tr * state.cols + tc] = ctx.actionSeq;
 
-    const [p0Home, p1Home] = countInTarget(nextBoard, state.rows, state.cols, state.size);
+    const [p0Home, p1Home] = countCornersInTarget(nextBoard, state.rows, state.cols, state.size);
     const homeTarget = state.size === '2x3' ? 6 : 9;
     const won = seat === 0 ? p0Home >= homeTarget : p1Home >= homeTarget;
+    const roundCompleted = won || state.turnsInRound === 1;
+    const nextTurnsInRound: 0 | 1 = roundCompleted ? 0 : 1;
 
     const nextState: CornersState = {
       ...state,
       board: nextBoard,
+      cellSeq: nextCellSeq,
       turnSeat: won ? state.turnSeat : (seat + 1) % 2,
+      turnsInRound: nextTurnsInRound,
       lastMove: { from: { row: fr, col: fc }, to: { row: tr, col: tc }, jumps },
       winnerSeat: won ? seat : null,
       finished: won,
@@ -351,12 +442,21 @@ export const cornersModule = {
         type: 'win',
         banner: {
           text: { ru: 'ФИНИШ!', en: 'FINISH!' },
-          color: seat === 0 ? '#df5f43' : '#269486',
+          color: seat === 0 ? P0_COLOR : P1_COLOR,
           style: 'splash' as const,
+          tiltDeg: -4,
           shake: true,
           durationMs: 950
         },
-        haptic: { pattern: [25, 35, 50], reason: 'impact' as const }
+        sound: {
+          id: 'crn-win',
+          tones: [
+            { freq: 523, durationMs: 85, wave: 'triangle', gain: 0.13, filterHz: 2200 },
+            { freq: 659, delayMs: 80, durationMs: 95, wave: 'triangle', gain: 0.13, filterHz: 2300 },
+            { freq: 880, delayMs: 165, durationMs: 200, wave: 'sine', gain: 0.14, filterHz: 2500 }
+          ]
+        },
+        haptic: { pattern: [28, 30, 50], reason: 'impact' as const }
       });
     } else if (jumps >= 2) {
       cues.push({
@@ -364,25 +464,51 @@ export const cornersModule = {
         type: 'comboJump',
         banner: {
           text: { ru: `КОМБО ×${jumps}!`, en: `CHAIN ×${jumps}!` },
-          color: seat === 0 ? '#df5f43' : '#269486',
-          style: 'pill' as const,
-          durationMs: 1100
+          color: seat === 0 ? P0_COLOR : P1_COLOR,
+          style: 'splash' as const,
+          tiltDeg: -3,
+          durationMs: 880
         },
         sound: {
-          id: 'corners-combo',
+          id: 'crn-combo',
           tones: [
-            { freq: 440, endFreq: 660, durationMs: 90, wave: 'triangle', gain: 0.12 },
-            { freq: 660, endFreq: 880, durationMs: 110, delayMs: 70, wave: 'triangle', gain: 0.12 }
+            { freq: 440, endFreq: 587, durationMs: 85, wave: 'triangle', gain: 0.11, filterHz: 1800 },
+            { freq: 587, endFreq: 784, delayMs: 70, durationMs: 100, wave: 'triangle', gain: 0.11, filterHz: 2100 },
+            { freq: 880, delayMs: 145, durationMs: 120, wave: 'sine', gain: 0.11, filterHz: 2400 }
           ]
         },
-        haptic: { pattern: [20, 20, 25], reason: 'impact' as const }
+        haptic: { pattern: [20, 22, 26], reason: 'impact' as const }
+      });
+    } else if (jumps === 1) {
+      cues.push({
+        gameId: 'corners',
+        type: 'jump',
+        sound: {
+          id: 'crn-jump',
+          tones: [
+            { freq: 340, endFreq: 520, durationMs: 85, wave: 'triangle', gain: 0.1, filterHz: 1500 },
+            { freq: 260, delayMs: 75, durationMs: 45, wave: 'sine', gain: 0.08, filterHz: 850 }
+          ]
+        },
+        haptic: { pattern: [14], reason: 'impact' as const }
+      });
+    } else {
+      cues.push({
+        gameId: 'corners',
+        type: 'step',
+        sound: {
+          id: 'crn-step',
+          tones: [
+            { freq: 280, endFreq: 210, durationMs: 65, wave: 'triangle', gain: 0.09, filterHz: 900 }
+          ]
+        }
       });
     }
 
     return {
       ok: true as const,
       state: nextState,
-      roundCompleted: true,
+      roundCompleted,
       ...(won
         ? {
             outcome: {
