@@ -1,4 +1,7 @@
 // metaboard-catalog/games/corners/src/game.ts
+var ACCENT = "#269486";
+var P0_COLOR = "#df5f43";
+var P1_COLOR = "#269486";
 function getCornerZones(rows, cols, size) {
   const h = size === "2x3" ? 2 : 3;
   const w = 3;
@@ -47,7 +50,7 @@ function getCornersLegalTargets(board, rows, cols, from, diagonalJumps) {
   }
   return targets;
 }
-function countInTarget(board, rows, cols, size) {
+function countCornersInTarget(board, rows, cols, size) {
   const { p0Start, p1Start } = getCornerZones(rows, cols, size);
   let p0Home = 0;
   let p1Home = 0;
@@ -63,8 +66,8 @@ var cornersModule = {
   id: "corners",
   name: { ru: "\u0423\u0433\u043E\u043B\u043A\u0438", en: "Corners" },
   description: {
-    ru: "\u041F\u0435\u0440\u0435\u0432\u0435\u0434\u0438 \u0432\u0441\u0435 \u0441\u0432\u043E\u0438 \u0444\u0438\u0448\u043A\u0438 \u0432 \u043F\u0440\u043E\u0442\u0438\u0432\u043E\u043F\u043E\u043B\u043E\u0436\u043D\u044B\u0439 \u0443\u0433\u043E\u043B \u0440\u0430\u043D\u044C\u0448\u0435 \u0441\u043E\u043F\u0435\u0440\u043D\u0438\u043A\u0430.",
-    en: "Race all your pieces into the opposite corner before your opponent."
+    ru: "\u041F\u0435\u0440\u0435\u0432\u0435\u0434\u0438 \u0432\u0441\u0435 \u0441\u0432\u043E\u0438 \u0444\u0438\u0448\u043A\u0438 \u0432 \u043F\u0440\u043E\u0442\u0438\u0432\u043E\u043F\u043E\u043B\u043E\u0436\u043D\u044B\u0439 \u0443\u0433\u043E\u043B; \u043A\u043E\u043C\u0431\u043E-\u043F\u0440\u044B\u0436\u043A\u0438 \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u044E\u0442 \u0445\u0430\u043E\u0441-\u0431\u043E\u043D\u0443\u0441!",
+    en: "Race your pieces into the opposite corner; jump chains trigger a Chaos surge!"
   },
   rules: [
     {
@@ -87,25 +90,25 @@ var cornersModule = {
     },
     diagonalJumps: {
       true: [
-        { ru: "\u0420\u0430\u0437\u0440\u0435\u0448\u0435\u043D\u044B \u0434\u0438\u0430\u0433\u043E\u043D\u0430\u043B\u044C\u043D\u044B\u0435 \u043F\u0440\u044B\u0436\u043A\u0438 \u0447\u0435\u0440\u0435\u0437 \u0444\u0438\u0448\u043A\u0438.", en: "Diagonal jump chains are enabled." }
+        { ru: "\u0420\u0430\u0437\u0440\u0435\u0448\u0435\u043D\u044B \u043F\u0440\u044B\u0436\u043A\u0438 \u0447\u0435\u0440\u0435\u0437 \u0444\u0438\u0448\u043A\u0438 \u043F\u043E \u0434\u0438\u0430\u0433\u043E\u043D\u0430\u043B\u0438.", en: "Diagonal jump chains are enabled." }
       ],
       false: [
-        { ru: "\u041F\u0440\u044B\u0436\u043A\u0438 \u0442\u043E\u043B\u044C\u043A\u043E \u043F\u043E \u0432\u0435\u0440\u0442\u0438\u043A\u0430\u043B\u0438 \u0438 \u0433\u043E\u0440\u0438\u0437\u043E\u043D\u0442\u0430\u043B\u0438.", en: "Jumps are strictly orthogonal." }
+        { ru: "\u041F\u0440\u044B\u0436\u043A\u0438 \u0442\u043E\u043B\u044C\u043A\u043E \u043F\u043E \u0432\u0435\u0440\u0442\u0438\u043A\u0430\u043B\u0438 \u0438 \u0433\u043E\u0440\u0438\u0437\u043E\u043D\u0442\u0430\u043B\u0438.", en: "Orthogonal jumps only." }
       ]
     }
   },
   icon: "corners",
-  accentColor: "#269486",
+  accentColor: ACCENT,
   minPlayers: 2,
   maxPlayers: 2,
-  estimatedRounds: 22,
+  estimatedRounds: 16,
   flipForSeat1: true,
   surfaceRequirement: {
     kind: "grid",
-    minRows: 8,
-    maxRows: 8,
-    minCols: 8,
-    maxCols: 8,
+    minRows: 6,
+    maxRows: 10,
+    minCols: 6,
+    maxCols: 10,
     preferredRows: 8,
     preferredCols: 8,
     gridStyle: "checkered"
@@ -119,13 +122,19 @@ var cornersModule = {
       options: [
         {
           value: "3x3",
-          label: { ru: "\u041A\u043B\u0430\u0441\u0441\u0438\u043A\u0430 (9 \u0444\u0438\u0448\u0435\u043A)", en: "Classic (9 pieces)" },
-          description: { ru: "\u041F\u043E\u043B\u043D\u044B\u0439 \u043A\u0432\u0430\u0434\u0440\u0430\u0442 3\xD73", en: "Full 3\xD73 corner" }
+          label: { ru: "\u041A\u043B\u0430\u0441\u0441\u0438\u043A\u0430 3\xD73", en: "Classic 3\xD73" },
+          description: {
+            ru: "\u041F\u043E 9 \u0444\u0438\u0448\u0435\u043A \u0432 \u043A\u0430\u0436\u0434\u043E\u043C \u0443\u0433\u043B\u0443",
+            en: "9 pieces in each corner"
+          }
         },
         {
           value: "2x3",
-          label: { ru: "\u0411\u043B\u0438\u0446 (6 \u0444\u0438\u0448\u0435\u043A)", en: "Blitz (6 pieces)" },
-          description: { ru: "\u0411\u044B\u0441\u0442\u0440\u0430\u044F \u0433\u043E\u043D\u043A\u0430 2\xD73", en: "Fast 2\xD73 race" }
+          label: { ru: "\u0411\u044B\u0441\u0442\u0440\u044B\u0439 2\xD73", en: "Fast 2\xD73" },
+          description: {
+            ru: "\u041F\u043E 6 \u0444\u0438\u0448\u0435\u043A \u0434\u043B\u044F \u043A\u043E\u0440\u043E\u0442\u043A\u043E\u0439 \u043F\u0430\u0440\u0442\u0438\u0438",
+            en: "6 pieces for a quicker match"
+          }
         }
       ]
     },
@@ -140,22 +149,41 @@ var cornersModule = {
       defaultValue: false
     }
   ],
+  switchCue: {
+    sound: {
+      id: "crn-switch",
+      tones: [
+        { freq: 349, endFreq: 466, durationMs: 85, wave: "triangle", gain: 0.08, filterHz: 1500 },
+        { freq: 523, delayMs: 70, durationMs: 95, wave: "sine", gain: 0.06, filterHz: 1750 }
+      ]
+    },
+    haptic: { pattern: [18], reason: "switch" }
+  },
   createInitialState(ctx) {
     const rows = ctx.baseSurface.rows ?? 8;
     const cols = ctx.baseSurface.cols ?? 8;
     const size = ctx.settings.size === "2x3" ? "2x3" : "3x3";
     const diagonalJumps = Boolean(ctx.settings.diagonalJumps);
     const board = Array(rows * cols).fill(null);
+    const cellSeq = Array(rows * cols).fill(0);
     const { p0Start, p1Start } = getCornerZones(rows, cols, size);
-    for (const c of p0Start) board[c.row * cols + c.col] = 0;
-    for (const c of p1Start) board[c.row * cols + c.col] = 1;
+    for (const c of p0Start) {
+      board[c.row * cols + c.col] = 0;
+      cellSeq[c.row * cols + c.col] = ctx.actionSeq;
+    }
+    for (const c of p1Start) {
+      board[c.row * cols + c.col] = 1;
+      cellSeq[c.row * cols + c.col] = ctx.actionSeq;
+    }
     return {
       rows,
       cols,
       size,
       diagonalJumps,
       turnSeat: 0,
+      turnsInRound: 0,
       board,
+      cellSeq,
       lastMove: null,
       winnerSeat: null,
       finished: false,
@@ -163,7 +191,7 @@ var cornersModule = {
     };
   },
   projectState(state) {
-    const homeCounts = countInTarget(state.board, state.rows, state.cols, state.size);
+    const homeCounts = countCornersInTarget(state.board, state.rows, state.cols, state.size);
     const homeTarget = state.size === "2x3" ? 6 : 9;
     return {
       rows: state.rows,
@@ -171,7 +199,9 @@ var cornersModule = {
       size: state.size,
       diagonalJumps: state.diagonalJumps,
       turnSeat: state.turnSeat,
+      turnsInRound: state.turnsInRound,
       board: [...state.board],
+      cellSeq: [...state.cellSeq],
       lastMove: state.lastMove ? {
         from: { ...state.lastMove.from },
         to: { ...state.lastMove.to },
@@ -180,7 +210,8 @@ var cornersModule = {
       winnerSeat: state.winnerSeat,
       finished: state.finished,
       homeCounts,
-      homeTarget
+      homeTarget,
+      seq: state.seq
     };
   },
   getExpectedSeat(state) {
@@ -196,23 +227,64 @@ var cornersModule = {
     const items = [];
     for (let r = 0; r < pub.rows; r += 1) {
       for (let c = 0; c < pub.cols; c += 1) {
-        const owner = pub.board[r * pub.cols + c];
+        const idx = r * pub.cols + c;
+        const owner = pub.board[idx];
         if (owner === null) continue;
         const isLast = pub.lastMove?.to.row === r && pub.lastMove?.to.col === c;
         items.push({
           row: r,
           col: c,
           gameId: "corners",
-          accentColor: owner === 0 ? "#df5f43" : "#269486",
+          accentColor: owner === 0 ? P0_COLOR : P1_COLOR,
           kind: "pawn",
           ownerSeat: owner,
-          lastTouchedSeq: isLast ? 2 : 1,
+          lastTouchedSeq: pub.cellSeq[idx] || pub.seq || 1,
           phantomSlot: "bottomRight",
+          tooltip: {
+            ru: owner === 0 ? "\u0423\u0433\u043E\u043B\u043A\u0438: \u04181" : "\u0423\u0433\u043E\u043B\u043A\u0438: \u04182",
+            en: owner === 0 ? "Corners: P1" : "Corners: P2"
+          },
           ...isLast ? { variant: "last" } : {}
         });
       }
     }
     return items;
+  },
+  getTurnEntryCues(state, activeSeat, context) {
+    if (state.finished || activeSeat !== state.turnSeat) return [];
+    const homeTarget = state.size === "2x3" ? 6 : 9;
+    const counts = countCornersInTarget(state.board, state.rows, state.cols, state.size);
+    const opp = (state.turnSeat + 1) % 2;
+    const isMatchPoint = counts[opp] === homeTarget - 1;
+    if (!isMatchPoint) return [];
+    const prevCounts = context?.prevState ? countCornersInTarget(
+      context.prevState.board,
+      context.prevState.rows,
+      context.prevState.cols,
+      context.prevState.size
+    ) : [0, 0];
+    if (!(context?.fromSwitch ?? true) && prevCounts[opp] === homeTarget - 1) return [];
+    return [
+      {
+        gameId: "corners",
+        type: "matchPoint",
+        banner: {
+          text: { ru: "\u0424\u0418\u041D\u0418\u0428\u041D\u0410\u042F \u041F\u0420\u042F\u041C\u0410\u042F!", en: "MATCH POINT!" },
+          color: opp === 0 ? P0_COLOR : P1_COLOR,
+          style: "splash",
+          tiltDeg: 4,
+          durationMs: 840
+        },
+        sound: {
+          id: "crn-match-point",
+          tones: [
+            { freq: 440, durationMs: 85, wave: "triangle", gain: 0.1, filterHz: 1600 },
+            { freq: 587, delayMs: 80, durationMs: 110, wave: "triangle", gain: 0.1, filterHz: 1900 }
+          ]
+        },
+        haptic: { pattern: [22, 20], reason: "threat" }
+      }
+    ];
   },
   applyAction(state, seat, action, ctx) {
     if (state.finished) return { ok: false, error: "GAME_FINISHED" };
@@ -244,15 +316,22 @@ var cornersModule = {
       return { ok: false, error: "ILLEGAL_MOVE" };
     }
     const nextBoard = [...state.board];
+    const nextCellSeq = [...state.cellSeq];
     nextBoard[fr * state.cols + fc] = null;
+    nextCellSeq[fr * state.cols + fc] = 0;
     nextBoard[tr * state.cols + tc] = seat;
-    const [p0Home, p1Home] = countInTarget(nextBoard, state.rows, state.cols, state.size);
+    nextCellSeq[tr * state.cols + tc] = ctx.actionSeq;
+    const [p0Home, p1Home] = countCornersInTarget(nextBoard, state.rows, state.cols, state.size);
     const homeTarget = state.size === "2x3" ? 6 : 9;
     const won = seat === 0 ? p0Home >= homeTarget : p1Home >= homeTarget;
+    const roundCompleted = won || state.turnsInRound === 1;
+    const nextTurnsInRound = roundCompleted ? 0 : 1;
     const nextState = {
       ...state,
       board: nextBoard,
+      cellSeq: nextCellSeq,
       turnSeat: won ? state.turnSeat : (seat + 1) % 2,
+      turnsInRound: nextTurnsInRound,
       lastMove: { from: { row: fr, col: fc }, to: { row: tr, col: tc }, jumps },
       winnerSeat: won ? seat : null,
       finished: won,
@@ -265,12 +344,21 @@ var cornersModule = {
         type: "win",
         banner: {
           text: { ru: "\u0424\u0418\u041D\u0418\u0428!", en: "FINISH!" },
-          color: seat === 0 ? "#df5f43" : "#269486",
+          color: seat === 0 ? P0_COLOR : P1_COLOR,
           style: "splash",
+          tiltDeg: -4,
           shake: true,
           durationMs: 950
         },
-        haptic: { pattern: [25, 35, 50], reason: "impact" }
+        sound: {
+          id: "crn-win",
+          tones: [
+            { freq: 523, durationMs: 85, wave: "triangle", gain: 0.13, filterHz: 2200 },
+            { freq: 659, delayMs: 80, durationMs: 95, wave: "triangle", gain: 0.13, filterHz: 2300 },
+            { freq: 880, delayMs: 165, durationMs: 200, wave: "sine", gain: 0.14, filterHz: 2500 }
+          ]
+        },
+        haptic: { pattern: [28, 30, 50], reason: "impact" }
       });
     } else if (jumps >= 2) {
       cues.push({
@@ -278,24 +366,50 @@ var cornersModule = {
         type: "comboJump",
         banner: {
           text: { ru: `\u041A\u041E\u041C\u0411\u041E \xD7${jumps}!`, en: `CHAIN \xD7${jumps}!` },
-          color: seat === 0 ? "#df5f43" : "#269486",
-          style: "pill",
-          durationMs: 1100
+          color: seat === 0 ? P0_COLOR : P1_COLOR,
+          style: "splash",
+          tiltDeg: -3,
+          durationMs: 880
         },
         sound: {
-          id: "corners-combo",
+          id: "crn-combo",
           tones: [
-            { freq: 440, endFreq: 660, durationMs: 90, wave: "triangle", gain: 0.12 },
-            { freq: 660, endFreq: 880, durationMs: 110, delayMs: 70, wave: "triangle", gain: 0.12 }
+            { freq: 440, endFreq: 587, durationMs: 85, wave: "triangle", gain: 0.11, filterHz: 1800 },
+            { freq: 587, endFreq: 784, delayMs: 70, durationMs: 100, wave: "triangle", gain: 0.11, filterHz: 2100 },
+            { freq: 880, delayMs: 145, durationMs: 120, wave: "sine", gain: 0.11, filterHz: 2400 }
           ]
         },
-        haptic: { pattern: [20, 20, 25], reason: "impact" }
+        haptic: { pattern: [20, 22, 26], reason: "impact" }
+      });
+    } else if (jumps === 1) {
+      cues.push({
+        gameId: "corners",
+        type: "jump",
+        sound: {
+          id: "crn-jump",
+          tones: [
+            { freq: 340, endFreq: 520, durationMs: 85, wave: "triangle", gain: 0.1, filterHz: 1500 },
+            { freq: 260, delayMs: 75, durationMs: 45, wave: "sine", gain: 0.08, filterHz: 850 }
+          ]
+        },
+        haptic: { pattern: [14], reason: "impact" }
+      });
+    } else {
+      cues.push({
+        gameId: "corners",
+        type: "step",
+        sound: {
+          id: "crn-step",
+          tones: [
+            { freq: 280, endFreq: 210, durationMs: 65, wave: "triangle", gain: 0.09, filterHz: 900 }
+          ]
+        }
       });
     }
     return {
       ok: true,
       state: nextState,
-      roundCompleted: true,
+      roundCompleted,
       ...won ? {
         outcome: {
           winnerSeat: seat,
@@ -310,52 +424,161 @@ var cornersModule = {
 };
 
 // metaboard-catalog/games/corners/src/ui.ts
-var CORNERS_ICON_SVG = '<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="3" width="34" height="34" rx="9" fill="#269486"/><polygon points="10,30 10,16 24,30" fill="#fff" opacity="0.92"/><polygon points="30,10 30,24 16,10" fill="#f6c453"/></svg>';
+var CORNERS_ICON_SVG = '<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="mbcrnbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#2da899"/><stop offset="100%" stop-color="#1b6b61"/></linearGradient></defs><rect x="3" y="3" width="34" height="34" rx="10" fill="url(#mbcrnbg)"/><path d="M8 32L8 16L24 32Z" fill="#df5f43" fill-opacity="0.34"/><path d="M32 8L32 24L16 8Z" fill="#f6c453" fill-opacity="0.38"/><rect x="10.2" y="23.2" width="6.6" height="6.6" rx="2.2" transform="rotate(45 13.5 26.5)" fill="#df5f43" stroke="#fff" stroke-width="1.3"/><rect x="23.2" y="10.2" width="6.6" height="6.6" rx="2.2" transform="rotate(45 26.5 13.5)" fill="#f6c453" stroke="#fff" stroke-width="1.3"/><path d="M16.5 23.5Q17 14 23 16" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-dasharray="2.8 2.8"/><polygon points="24.2,17.2 21.5,14.8 25,13.6" fill="#fff"/></svg>';
 var CORNERS_STYLES = `
-.crn-piece {
-  width: 68%;
-  height: 68%;
-  border-radius: 10px;
-  display: block;
-  border: 2.5px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.22);
-  transform: rotate(45deg) scale(0.84);
-  transition: transform 140ms ease;
+@keyframes mb-crn-hop {
+  0% { transform: rotate(45deg) scale(0.72) translate(-12%, -12%); opacity: 0.7; }
+  65% { transform: rotate(45deg) scale(0.95) translate(0, 0); opacity: 1; }
+  100% { transform: rotate(45deg) scale(0.84); opacity: 1; }
 }
-.crn-piece.is-p0 { background: var(--p0, #df5f43); }
-.crn-piece.is-p1 { background: var(--p1, #269486); }
-.crn-piece.is-selected { transform: rotate(45deg) scale(0.96); outline: 3px solid #f6c453; }
-.crn-piece.is-ghost { width: 42%; height: 42%; border-width: 1.5px; box-shadow: none; }
-.crn-target-dot {
+.mb-crn-goal-p0 {
+  box-shadow: inset 0 0 0 2px rgba(223, 95, 67, 0.56);
+  background-image: linear-gradient(135deg, rgba(223, 95, 67, 0.28) 0%, rgba(223, 95, 67, 0.16) 100%);
+}
+.mb-crn-goal-p1 {
+  box-shadow: inset 0 0 0 2px rgba(38, 148, 134, 0.56);
+  background-image: linear-gradient(135deg, rgba(38, 148, 134, 0.3) 0%, rgba(38, 148, 134, 0.18) 100%);
+}
+[data-theme='dark'] .mb-crn-goal-p0 {
+  box-shadow: inset 0 0 0 2px rgba(239, 123, 96, 0.72);
+  background-image: linear-gradient(135deg, rgba(239, 123, 96, 0.34) 0%, rgba(239, 123, 96, 0.22) 100%);
+}
+[data-theme='dark'] .mb-crn-goal-p1 {
+  box-shadow: inset 0 0 0 2px rgba(62, 194, 177, 0.72);
+  background-image: linear-gradient(135deg, rgba(62, 194, 177, 0.34) 0%, rgba(62, 194, 177, 0.22) 100%);
+}
+.mb-crn-origin::after {
+  content: '';
   position: absolute;
-  width: 30%;
-  height: 30%;
-  border-radius: 999px;
-  background: rgba(38, 148, 134, 0.72);
-  border: 2px solid #fff;
+  inset: 28%;
+  border-radius: 5px;
+  transform: rotate(45deg);
+  border: 2px dashed rgba(38, 148, 134, 0.65);
   pointer-events: none;
-  z-index: 4;
+  z-index: 2;
 }
-.crn-hud {
+.mb-crn-piece {
+  width: 66%;
+  height: 66%;
+  border-radius: 26%;
+  display: block;
+  position: relative;
+  z-index: 3;
+  border: 2.2px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    inset 0 -3px 0 rgba(0, 0, 0, 0.22),
+    inset 0 2px 3px rgba(255, 255, 255, 0.35),
+    0 3px 6px rgba(0, 0, 0, 0.22);
+  transform: rotate(45deg) scale(0.84);
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+.mb-crn-piece::after {
+  content: '';
+  position: absolute;
+  inset: 24%;
+  border-radius: 28%;
+  background: rgba(255, 255, 255, 0.28);
+}
+.mb-crn-piece.is-p0 {
+  background: linear-gradient(135deg, #f1876e 0%, #df5f43 56%, #b53c22 100%);
+}
+.mb-crn-piece.is-p1 {
+  background: linear-gradient(135deg, #52c6b7 0%, #269486 56%, #18645b 100%);
+}
+.mb-crn-piece.is-selected {
+  transform: rotate(45deg) scale(0.98);
+  outline: 3px solid #f6c453;
+  outline-offset: 2px;
+  z-index: 6;
+}
+.mb-crn-piece.is-last {
+  outline: 2.5px solid #f6c453;
+  outline-offset: -5px;
+}
+.mb-crn-piece.is-hop {
+  animation: mb-crn-hop 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.mb-crn-piece.is-ghost {
+  width: 40%;
+  height: 40%;
+  border-width: 1.5px;
+  box-shadow: none;
+  animation: none;
+}
+.mb-crn-piece.is-ghost::after {
+  display: none;
+}
+.mb-crn-target-dot {
+  position: absolute;
+  width: 34%;
+  height: 34%;
+  border-radius: 999px;
+  background: #df5f43;
+  border: 2.2px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+  z-index: 7;
+}
+.mb-crn-target-dot.is-p1 {
+  background: #269486;
+}
+.mb-crn-target-dot.is-jump {
+  background: #f6c453;
+  border-color: #1f2436;
+}
+.mb-crn-hud {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  font-size: 0.84rem;
-  font-weight: 900;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 800;
   padding: 5px 12px;
   border-radius: 999px;
-  background: var(--surface-alt, rgba(0,0,0,0.06));
-  border: 1.5px solid var(--line, rgba(0,0,0,0.12));
+  background: var(--surface-alt, rgba(0, 0, 0, 0.05));
+  border: 1.5px solid var(--line, rgba(0, 0, 0, 0.12));
+  color: var(--ink, #1f2436);
 }
-.crn-hud-dot {
+.mb-crn-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.mb-crn-pill.is-turn.is-p0 {
+  background: color-mix(in srgb, #df5f43 18%, var(--surface, #fff));
+  box-shadow: inset 0 0 0 1.8px rgba(223, 95, 67, 0.72);
+}
+.mb-crn-pill.is-turn.is-p1 {
+  background: color-mix(in srgb, #269486 18%, var(--surface, #fff));
+  box-shadow: inset 0 0 0 1.8px rgba(38, 148, 134, 0.72);
+}
+.mb-crn-hud-dot {
   width: 10px;
   height: 10px;
   border-radius: 3px;
   transform: rotate(45deg);
   display: inline-block;
+  border: 1.5px solid rgba(255, 255, 255, 0.9);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mb-crn-piece.is-hop { animation: none; }
 }
 `;
 var selectedCell = null;
+var lastTrackedSeq = -1;
+var hoppedKey = null;
+function syncHopAnim(pub) {
+  if (pub.seq === lastTrackedSeq) return;
+  hoppedKey = lastTrackedSeq >= 0 && pub.lastMove ? `${pub.lastMove.to.row},${pub.lastMove.to.col}` : null;
+  lastTrackedSeq = pub.seq;
+  if (hoppedKey) {
+    const snap = lastTrackedSeq;
+    queueMicrotask(() => {
+      if (lastTrackedSeq === snap) hoppedKey = null;
+    });
+  }
+}
 var cornersUiPlugin = {
   id: "corners",
   renderIcon(size = 24) {
@@ -365,45 +588,72 @@ var cornersUiPlugin = {
     wrap.style.height = `${size}px`;
     wrap.innerHTML = CORNERS_ICON_SVG.replace(
       "<svg ",
-      `<svg width="${size}" height="${size}" `
+      `<svg width="${size}" height="${size}" aria-hidden="true" `
     );
     return wrap;
   },
-  watermarkSvg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="4,20 4,9 15,20"/><polygon points="20,4 20,15 9,4"/></svg>',
+  // Inner SVG primitives only (embedded inside backdrop.ts <g>)
+  watermarkSvg: '<path d="M4 20L4 10L14 20Z" stroke="none"/><path d="M20 4L20 14L10 4Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9 15Q12 10 15 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2"/>',
   resetUiState() {
     selectedCell = null;
+    lastTrackedSeq = -1;
+    hoppedKey = null;
+  },
+  getTurnDotStyle(seat) {
+    return seat === 0 ? { bg: "#df5f43", border: "#8f2e18" } : { bg: "#269486", border: "#14554d" };
   },
   renderHud(ctx) {
     const pub = ctx.slot.publicState;
     const hud = document.createElement("div");
-    hud.className = "crn-hud";
-    const mk = (seat, count) => {
-      const span = document.createElement("span");
-      span.style.display = "inline-flex";
-      span.style.alignItems = "center";
-      span.style.gap = "6px";
+    hud.className = "mb-crn-hud";
+    hud.dataset.showsTurn = "true";
+    for (let seat = 0; seat < 2; seat += 1) {
+      const pill = document.createElement("span");
+      pill.className = `mb-crn-pill is-p${seat} ${!pub.finished && pub.turnSeat === seat ? "is-turn" : ""}`;
       const dot = document.createElement("span");
-      dot.className = "crn-hud-dot";
-      dot.style.background = seat === 0 ? "var(--p0, #df5f43)" : "var(--p1, #269486)";
+      dot.className = "mb-crn-hud-dot";
+      dot.style.background = seat === 0 ? "#df5f43" : "#269486";
       const txt = document.createElement("span");
-      txt.textContent = `${count}/${pub.homeTarget}`;
-      span.append(dot, txt);
-      return span;
-    };
-    const sep = document.createElement("span");
-    sep.textContent = "\xB7";
-    hud.append(mk(0, pub.homeCounts[0]), sep, mk(1, pub.homeCounts[1]));
+      const name = ctx.players?.[seat]?.nickname || (ctx.lang === "ru" ? `\u0418${seat + 1}` : `P${seat + 1}`);
+      txt.textContent = `${name} ${pub.homeCounts[seat]}/${pub.homeTarget}`;
+      pill.append(dot, txt);
+      hud.appendChild(pill);
+    }
     return hud;
   },
-  renderBoardItem(item, isActive, isGhost) {
+  renderBoardItem(item, isActive, isGhost, ctx) {
     const el = document.createElement("span");
-    const isSel = isActive && !isGhost && selectedCell?.row === item.row && selectedCell?.col === item.col;
-    el.className = `crn-piece is-p${item.ownerSeat === 1 ? 1 : 0}${isGhost ? " is-ghost" : ""}${isSel ? " is-selected" : ""}`;
+    const classes = ["mb-crn-piece", item.ownerSeat === 1 ? "is-p1" : "is-p0"];
+    if (isGhost) {
+      classes.push("is-ghost");
+    } else if (isActive && ctx) {
+      const pub = ctx.slot.publicState;
+      syncHopAnim(pub);
+      if (selectedCell?.row === item.row && selectedCell?.col === item.col) {
+        classes.push("is-selected");
+      } else if (item.variant === "last") {
+        classes.push("is-last");
+      }
+      if (hoppedKey === `${item.row},${item.col}`) {
+        classes.push("is-hop");
+      }
+    }
+    el.className = classes.join(" ");
     return el;
   },
   decorateActiveCell(cellEl, row, col, ctx) {
-    if (!ctx.isMyTurn || !selectedCell) return;
     const pub = ctx.slot.publicState;
+    syncHopAnim(pub);
+    const { p0Start, p1Start } = getCornerZones(pub.rows, pub.cols, pub.size);
+    if (p1Start.some((c) => c.row === row && c.col === col)) {
+      cellEl.classList.add("mb-crn-goal-p0");
+    } else if (p0Start.some((c) => c.row === row && c.col === col)) {
+      cellEl.classList.add("mb-crn-goal-p1");
+    }
+    if (pub.lastMove && pub.lastMove.from.row === row && pub.lastMove.from.col === col) {
+      cellEl.classList.add("mb-crn-origin");
+    }
+    if (!ctx.isMyTurn || !selectedCell || pub.finished) return;
     const targets = getCornersLegalTargets(
       pub.board,
       pub.rows,
@@ -411,15 +661,17 @@ var cornersUiPlugin = {
       selectedCell,
       pub.diagonalJumps
     );
-    if (targets.has(`${row},${col}`)) {
+    const jumps = targets.get(`${row},${col}`);
+    if (jumps !== void 0) {
       const dot = document.createElement("span");
-      dot.className = "crn-target-dot";
+      dot.className = `mb-crn-target-dot is-p${pub.turnSeat} ${jumps >= 1 ? "is-jump" : ""}`;
       cellEl.appendChild(dot);
     }
   },
   onBoardCellClick(row, col, ctx) {
     if (!ctx.isMyTurn) return;
     const pub = ctx.slot.publicState;
+    if (pub.finished) return;
     const cellOwner = pub.board[row * pub.cols + col];
     if (cellOwner === pub.turnSeat) {
       selectedCell = selectedCell?.row === row && selectedCell?.col === col ? null : { row, col };
@@ -456,15 +708,193 @@ var cornersUiPlugin = {
   }
 };
 
+// metaboard-catalog/games/corners/src/interactions.ts
+function gridSq(row, col) {
+  return `${String.fromCharCode(65 + col)}${row + 1}`;
+}
+var REV_DIRS = [
+  [-1, -1],
+  [-1, 0],
+  [-1, 1],
+  [0, -1],
+  [0, 1],
+  [1, -1],
+  [1, 0],
+  [1, 1]
+];
+function hasReversiLegalMove(board, seat) {
+  const opp = seat === 0 ? 1 : 0;
+  for (let r = 0; r < board.length; r += 1) {
+    for (let c = 0; c < board[r].length; c += 1) {
+      if (board[r][c] !== null) continue;
+      for (const [dr, dc] of REV_DIRS) {
+        let nr = r + dr;
+        let nc = c + dc;
+        let seenOpp = false;
+        while (nr >= 0 && nc >= 0 && nr < board.length && nc < board[r].length) {
+          const val = board[nr][nc];
+          if (val === opp) {
+            seenOpp = true;
+            nr += dr;
+            nc += dc;
+          } else if (val === seat && seenOpp) {
+            return true;
+          } else {
+            break;
+          }
+        }
+      }
+    }
+  }
+  return false;
+}
+var cornersSurgeInteraction = {
+  id: "corners-surge",
+  name: { ru: "\u0420\u044B\u0432\u043E\u043A \u0443\u0433\u043E\u043B\u043A\u043E\u0432", en: "Corners Surge" },
+  description: {
+    ru: "\u0426\u0435\u043F\u043E\u0447\u043A\u0430 \u0438\u0437 2+ \u043F\u0440\u044B\u0436\u043A\u043E\u0432 \u0432 \u0443\u0433\u043E\u043B\u043A\u0430\u0445 \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u0435\u0442 \u0431\u0435\u0437\u043E\u043F\u0430\u0441\u043D\u0443\u044E \u043A\u043B\u0435\u0442\u043A\u0443 \u0432 \u0441\u0430\u043F\u0451\u0440\u0435 \u0438\u043B\u0438 \u043F\u0435\u0440\u0435\u043A\u0440\u0430\u0448\u0438\u0432\u0430\u0435\u0442 \u0444\u0438\u0448\u043A\u0443 \u0432 \u0440\u0435\u0432\u0435\u0440\u0441\u0438",
+    en: "A 2+ jump chain in Corners reveals a safe cell in Minesweeper or flips a non-corner disc in Reversi"
+  },
+  sourceGames: ["corners"],
+  targetGames: ["minesweeper", "reversi"],
+  applyEvent(event, statesByGame, ctx) {
+    const jumps = Number(event.payload?.jumps ?? 0);
+    if (event.gameId !== "corners" || event.type !== "move" || jumps < 2 || typeof event.seat !== "number") {
+      return { statesByGame, cues: [] };
+    }
+    const row0 = typeof event.row === "number" ? event.row : 4;
+    const col0 = typeof event.col === "number" ? event.col : 4;
+    const mines = statesByGame.minesweeper;
+    if (mines && !mines.outcome && mines.minesPlaced) {
+      const candidates = [];
+      for (let r = 0; r < mines.rows; r += 1) {
+        for (let c = 0; c < mines.cols; c += 1) {
+          const cell = mines.board[r][c];
+          if (!cell.revealed && !cell.mine && cell.adjacent > 0) {
+            candidates.push([Math.abs(r - row0) + Math.abs(c - col0), r, c]);
+          }
+        }
+      }
+      if (candidates.length >= 2) {
+        candidates.sort((a, b) => a[0] - b[0]);
+        const [, rr, rc] = candidates[0];
+        const board = mines.board.map(
+          (row) => row.map((cell) => ({
+            ...cell,
+            flaggedBySeats: [...cell.flaggedBySeats],
+            flagSeqs: { ...cell.flagSeqs }
+          }))
+        );
+        board[rr][rc].revealed = true;
+        board[rr][rc].flaggedBySeats = [];
+        board[rr][rc].flagSeqs = {};
+        board[rr][rc].revealedBy = event.seat;
+        board[rr][rc].lastTouchedSeq = ctx.actionSeq;
+        const safeRevealed = [...mines.safeRevealed];
+        safeRevealed[event.seat] = (safeRevealed[event.seat] ?? 0) + 1;
+        const sq = gridSq(rr, rc);
+        return {
+          statesByGame: { ...statesByGame, minesweeper: { ...mines, board, safeRevealed } },
+          cues: [buildSurgeCue({
+            ru: `\u0412 \u0441\u0430\u043F\u0451\u0440\u0435 \u0431\u0435\u0437\u043E\u043F\u0430\u0441\u043D\u043E \u043E\u0442\u043A\u0440\u044B\u0442\u0430 \u043A\u043B\u0435\u0442\u043A\u0430 ${sq}`,
+            en: `Safely revealed cell ${sq} in Minesweeper`
+          })]
+        };
+      }
+    }
+    const rev = statesByGame.reversi;
+    if (rev && !rev.outcome && (event.seat === 0 || event.seat === 1)) {
+      const seat = event.seat;
+      const opp = seat === 0 ? 1 : 0;
+      const n = rev.board.length;
+      const candidates = [];
+      for (let r = 0; r < n; r += 1) {
+        for (let c = 0; c < n; c += 1) {
+          const isCorner = (r === 0 || r === n - 1) && (c === 0 || c === n - 1);
+          if (isCorner || rev.board[r][c] !== opp) continue;
+          const touchesFriendly = REV_DIRS.some(([dr, dc]) => {
+            const nr = r + dr;
+            const nc = c + dc;
+            return nr >= 0 && nc >= 0 && nr < n && nc < n && rev.board[nr][nc] === seat;
+          });
+          if (!touchesFriendly) continue;
+          candidates.push([Math.abs(r - row0) + Math.abs(c - col0), r, c]);
+        }
+      }
+      candidates.sort((a, b) => a[0] - b[0]);
+      for (const [, rr, rc] of candidates) {
+        const board = rev.board.map((row) => [...row]);
+        board[rr][rc] = seat;
+        if (!hasReversiLegalMove(board, rev.turn)) continue;
+        const cellSeq = rev.cellSeq.map((row) => [...row]);
+        cellSeq[rr][rc] = ctx.actionSeq;
+        let c0 = 0;
+        let c1 = 0;
+        for (const row of board) {
+          for (const v of row) {
+            if (v === 0) c0 += 1;
+            else if (v === 1) c1 += 1;
+          }
+        }
+        const sq = gridSq(rr, rc);
+        return {
+          statesByGame: {
+            ...statesByGame,
+            reversi: {
+              ...rev,
+              board,
+              cellSeq,
+              counts: [c0, c1],
+              lastTouchedSeq: ctx.actionSeq
+            }
+          },
+          cues: [buildSurgeCue({
+            ru: `\u0412 \u0440\u0435\u0432\u0435\u0440\u0441\u0438 \u0444\u0438\u0448\u043A\u0430 \u043D\u0430 ${sq} \u043F\u0435\u0440\u0435\u043A\u0440\u0430\u0441\u0438\u043B\u0430\u0441\u044C \u0432 \u0446\u0432\u0435\u0442 \u0418${seat + 1}`,
+            en: `Flipped Reversi disc at ${sq} to P${seat + 1}`
+          })]
+        };
+      }
+    }
+    return { statesByGame, cues: [] };
+  }
+};
+function buildSurgeCue(detail) {
+  return {
+    gameId: "corners",
+    type: "ixCornersSurge",
+    timing: "immediate",
+    banner: {
+      text: { ru: "\u0420\u042B\u0412\u041E\u041A \u0423\u0413\u041E\u041B\u041A\u041E\u0412!", en: "CORNERS SURGE!" },
+      detailTitle: { ru: "\u0425\u0430\u043E\u0441 \xB7 \u0420\u044B\u0432\u043E\u043A \u0443\u0433\u043E\u043B\u043A\u043E\u0432", en: "Chaos \xB7 Corners Surge" },
+      detail,
+      detailDurationMs: 4200,
+      color: "#269486",
+      style: "splash",
+      tiltDeg: 4,
+      durationMs: 880
+    },
+    sound: {
+      id: "ix-corners-surge",
+      tones: [
+        { freq: 440, durationMs: 75, wave: "triangle", gain: 0.12, filterHz: 1900 },
+        { freq: 659, delayMs: 65, durationMs: 90, wave: "triangle", gain: 0.12, filterHz: 2200 },
+        { freq: 880, delayMs: 135, durationMs: 140, wave: "sine", gain: 0.13, filterHz: 2400 }
+      ]
+    },
+    haptic: { pattern: [22, 24, 22], reason: "impact" }
+  };
+}
+
 // metaboard-catalog/games/corners/src/index.ts
 var index_default = {
   module: cornersModule,
   ui: cornersUiPlugin,
   styles: CORNERS_STYLES,
-  interactions: []
+  interactions: [cornersSurgeInteraction]
 };
 export {
   cornersModule,
+  cornersSurgeInteraction,
   cornersUiPlugin,
   index_default as default
 };

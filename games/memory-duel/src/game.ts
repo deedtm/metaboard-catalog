@@ -1,11 +1,21 @@
 /**
  * Level 3 (Advanced) MetaBoard reference game: Memory Duel ("Мемори-дуэль").
- * Demonstrates: 2–6 players, STRICT server-side secret hiding (projectState never
+ * Demonstrates: 2–6 players, strict server-side secret hiding (projectState never
  * leaks face-down symbols to players or spectators), modes (classic / traps),
- * bonus turn on match, last-mismatch peek, custom multi-player HUD, rich cues.
+ * full-round pacing across 2–6 players, vector SVG symbols (zero OS emojis),
+ * bonus turn on match, streaks, audio/haptics, turn-entry cues, and two Chaos
+ * Mode interactions (official + community targets).
  */
 
 export type MemoryMode = 'classic' | 'traps';
+
+export const MEMORY_SYMBOLS = [
+  'star', 'diamond', 'heart', 'moon', 'sun', 'crown',
+  'bolt', 'leaf', 'anchor', 'compass', 'gem', 'flame',
+  'key', 'shield', 'bell', 'hourglass', 'feather', 'spiral'
+] as const;
+
+export const MEMORY_TRAP_SYMBOL = 'trap';
 
 export interface MemoryCardSecret {
   row: number;
@@ -31,8 +41,11 @@ export interface MemoryState {
   rows: number;
   cols: number;
   turnSeat: number;
+  turnsInRound: number;
+  streak: number;
   scores: number[];
   cards: MemoryCardSecret[];
+  cellSeq: number[];
   flippedIndices: number[];
   lastMismatch: Array<{ idx: number; symbol: string }>;
   finished: boolean;
@@ -46,25 +59,32 @@ export interface MemoryPublicState {
   rows: number;
   cols: number;
   turnSeat: number;
+  turnsInRound: number;
+  streak: number;
   scores: number[];
   cards: MemoryCardPublic[];
   pairsLeft: number;
   finished: boolean;
   winnerSeat: number | null;
+  seq: number;
 }
 
-const SYMBOLS = [
-  '★', '◆', '●', '▲', '♥', '♣', '♠', '♦', '☀',
-  '☾', '⚡', '✿', '♪', '◈', '⬢', '✚', '❖', '✦'
-];
-const TRAP_SYMBOL = '☠';
+const ACCENT = '#6f52d4';
+
+function countPairsLeft(cards: readonly MemoryCardSecret[]): number {
+  let unmatched = 0;
+  for (const c of cards) {
+    if (c.matchedBy === null && c.symbol !== MEMORY_TRAP_SYMBOL) unmatched += 1;
+  }
+  return Math.round(unmatched / 2);
+}
 
 export const memoryDuelModule = {
   id: 'memory-duel',
   name: { ru: 'Мемори-дуэль', en: 'Memory Duel' },
   description: {
-    ru: 'Открывай пары карточек на 2–6 игроков; в режиме с ловушками можно потерять очко!',
-    en: 'Match hidden card pairs for 2–6 players; trap cards deduct a point!'
+    ru: 'Открывай пары карт на 2–6 игроков; серии и ловушки запускают хаос-эффекты!',
+    en: 'Match card pairs for 2–6 players; streaks and traps trigger Chaos effects!'
   },
   rules: [
     {
@@ -82,15 +102,15 @@ export const memoryDuelModule = {
         { ru: 'Классика: только парные символы, побеждает игрок с максимумом пар.', en: 'Classic: only matching pairs; highest score wins.' }
       ],
       traps: [
-        { ru: 'С ловушками: на поле спрятана пара карт «☠» — открыв её, игрок теряет 1 очко.', en: 'Traps mode: a pair of "☠" trap cards is hidden — revealing one costs 1 point.' }
+        { ru: 'С ловушками: на поле спрятана пара карт-черепов — открыв её, игрок теряет 1 очко.', en: 'Traps mode: a pair of skull trap cards is hidden — revealing one costs 1 point.' }
       ]
     }
   },
   icon: 'memory-duel',
-  accentColor: '#6f52d4',
+  accentColor: ACCENT,
   minPlayers: 2,
   maxPlayers: 6,
-  estimatedRounds: 16,
+  estimatedRounds: 12,
   surfaceRequirement: {
     kind: 'grid' as const,
     minRows: 6,
@@ -116,11 +136,21 @@ export const memoryDuelModule = {
         {
           value: 'traps',
           label: { ru: 'С ловушками', en: 'With traps' },
-          description: { ru: 'Спрятана пара «☠» (-1 очко)', en: 'Hidden "☠" pair (-1 point)' }
+          description: { ru: 'Спрятана пара ловушек (-1 очко)', en: 'Hidden trap pair (-1 point)' }
         }
       ]
     }
   ],
+  switchCue: {
+    sound: {
+      id: 'mem-switch',
+      tones: [
+        { freq: 466, endFreq: 587, durationMs: 80, wave: 'triangle', gain: 0.08, filterHz: 1800 },
+        { freq: 698, delayMs: 65, durationMs: 95, wave: 'sine', gain: 0.06, filterHz: 2100 }
+      ]
+    },
+    haptic: { pattern: [18], reason: 'switch' as const }
+  },
 
   createInitialState(ctx: {
     playerCount: number;
@@ -140,15 +170,16 @@ export const memoryDuelModule = {
     const pool: string[] = [];
     const trapPairs = mode === 'traps' ? 1 : 0;
     for (let i = 0; i < pairCount - trapPairs; i += 1) {
-      const sym = SYMBOLS[i % SYMBOLS.length];
+      const sym = MEMORY_SYMBOLS[i % MEMORY_SYMBOLS.length];
       pool.push(sym, sym);
     }
     for (let i = 0; i < trapPairs; i += 1) {
-      pool.push(TRAP_SYMBOL, TRAP_SYMBOL);
+      pool.push(MEMORY_TRAP_SYMBOL, MEMORY_TRAP_SYMBOL);
     }
     const shuffled = ctx.rng.shuffle(pool);
 
     const cards: MemoryCardSecret[] = [];
+    const cellSeq: number[] = [];
     let k = 0;
     for (let r = 0; r < areaSize; r += 1) {
       for (let c = 0; c < areaSize; c += 1) {
@@ -158,6 +189,7 @@ export const memoryDuelModule = {
           symbol: shuffled[k++],
           matchedBy: null
         });
+        cellSeq.push(ctx.actionSeq);
       }
     }
 
@@ -170,8 +202,11 @@ export const memoryDuelModule = {
       rows,
       cols,
       turnSeat: 0,
+      turnsInRound: 0,
+      streak: 0,
       scores: Array(ctx.playerCount).fill(0),
       cards,
+      cellSeq,
       flippedIndices: [],
       lastMismatch: [],
       finished: false,
@@ -183,7 +218,6 @@ export const memoryDuelModule = {
   projectState(state: MemoryState, _viewerSeat: number | 'spectator'): MemoryPublicState {
     const flippedSet = new Set(state.flippedIndices);
     const peekMap = new Map(state.lastMismatch.map((m) => [m.idx, m.symbol]));
-    let pairsLeft = 0;
 
     const cards: MemoryCardPublic[] = state.cards.map((card, idx) => {
       if (card.matchedBy !== null) {
@@ -195,7 +229,6 @@ export const memoryDuelModule = {
           matchedBy: card.matchedBy
         };
       }
-      if (card.symbol !== TRAP_SYMBOL) pairsLeft += 0.5;
       if (flippedSet.has(idx)) {
         return {
           row: card.row,
@@ -230,11 +263,14 @@ export const memoryDuelModule = {
       rows: state.rows,
       cols: state.cols,
       turnSeat: state.turnSeat,
+      turnsInRound: state.turnsInRound,
+      streak: state.streak,
       scores: [...state.scores],
       cards,
-      pairsLeft: Math.round(pairsLeft),
+      pairsLeft: countPairsLeft(state.cards),
       finished: state.finished,
-      winnerSeat: state.winnerSeat
+      winnerSeat: state.winnerSeat,
+      seq: state.seq
     };
   },
 
@@ -250,18 +286,52 @@ export const memoryDuelModule = {
   },
 
   getBoardItems(pub: MemoryPublicState) {
-    return pub.cards.map((c) => ({
+    return pub.cards.map((c, idx) => ({
       row: c.row,
       col: c.col,
       gameId: 'memory-duel',
-      accentColor: '#6f52d4',
+      accentColor: ACCENT,
       kind: 'card',
       ...(c.matchedBy !== null ? { ownerSeat: c.matchedBy } : {}),
       ...(c.symbol ? { label: c.symbol } : {}),
-      lastTouchedSeq: c.state === 'flipped' || c.state === 'peek' ? 2 : 1,
+      lastTouchedSeq:
+        c.state === 'flipped' || c.state === 'peek' ? (pub.seq || 1) + 1 : 1,
       phantomSlot: 'topRight' as const,
       variant: c.state
     }));
+  },
+
+  getTurnEntryCues(
+    state: MemoryState,
+    activeSeat: number,
+    context?: { fromSwitch: boolean; prevState?: MemoryState }
+  ) {
+    if (state.finished || activeSeat !== state.turnSeat) return [];
+    const pairsLeft = countPairsLeft(state.cards);
+    if (pairsLeft !== 1) return [];
+    const prevLeft = context?.prevState ? countPairsLeft(context.prevState.cards) : 0;
+    if (!(context?.fromSwitch ?? true) && prevLeft === 1) return [];
+    return [
+      {
+        gameId: 'memory-duel',
+        type: 'finalPair',
+        banner: {
+          text: { ru: 'ПОСЛЕДНЯЯ ПАРА!', en: 'FINAL PAIR!' },
+          color: ACCENT,
+          style: 'splash' as const,
+          tiltDeg: -4,
+          durationMs: 840
+        },
+        sound: {
+          id: 'mem-final-pair',
+          tones: [
+            { freq: 523, durationMs: 85, wave: 'triangle', gain: 0.1, filterHz: 1900 },
+            { freq: 698, delayMs: 75, durationMs: 115, wave: 'sine', gain: 0.1, filterHz: 2200 }
+          ]
+        },
+        haptic: { pattern: [20, 20], reason: 'threat' as const }
+      }
+    ];
   },
 
   applyAction(
@@ -287,24 +357,36 @@ export const memoryDuelModule = {
 
     const card = state.cards[idx];
     const nextCards = state.cards.map((x) => ({ ...x }));
+    const nextCellSeq = [...state.cellSeq];
+    nextCellSeq[idx] = ctx.actionSeq;
     const nextScores = [...state.scores];
-    const cues = [];
 
-    if (card.symbol === TRAP_SYMBOL) {
+    if (card.symbol === MEMORY_TRAP_SYMBOL) {
       nextScores[seat] = Math.max(0, nextScores[seat] - 1);
+      const roundDone = state.turnsInRound + 1 >= state.playerCount;
       const nextState: MemoryState = {
         ...state,
         scores: nextScores,
+        cellSeq: nextCellSeq,
         flippedIndices: [],
-        lastMismatch: [{ idx, symbol: TRAP_SYMBOL }],
+        lastMismatch: [{ idx, symbol: MEMORY_TRAP_SYMBOL }],
         turnSeat: (seat + 1) % state.playerCount,
+        turnsInRound: roundDone ? 0 : state.turnsInRound + 1,
+        streak: 0,
         seq: ctx.actionSeq
       };
       return {
         ok: true as const,
         state: nextState,
-        roundCompleted: true,
-        events: [{ gameId: 'memory-duel', type: 'trap', seat, row: r, col: c }],
+        roundCompleted: roundDone,
+        events: [{
+          gameId: 'memory-duel',
+          type: 'trap',
+          seat,
+          row: r,
+          col: c,
+          payload: { score: nextScores[seat] }
+        }],
         cues: [
           {
             gameId: 'memory-duel',
@@ -313,10 +395,18 @@ export const memoryDuelModule = {
               text: { ru: 'ЛОВУШКА! -1', en: 'TRAP! -1' },
               color: '#d44646',
               style: 'splash' as const,
+              tiltDeg: 5,
               shake: true,
-              durationMs: 900
+              durationMs: 920
             },
-            haptic: { pattern: [40, 30, 40], reason: 'impact' as const }
+            sound: {
+              id: 'mem-trap',
+              tones: [
+                { freq: 210, endFreq: 110, durationMs: 180, wave: 'sawtooth', gain: 0.1, filterHz: 680 },
+                { freq: 155, endFreq: 85, delayMs: 120, durationMs: 200, wave: 'triangle', gain: 0.11, filterHz: 520 }
+              ]
+            },
+            haptic: { pattern: [40, 30, 45], reason: 'impact' as const }
           }
         ]
       };
@@ -327,13 +417,25 @@ export const memoryDuelModule = {
         ok: true as const,
         state: {
           ...state,
+          cellSeq: nextCellSeq,
           flippedIndices: [idx],
           lastMismatch: [],
           seq: ctx.actionSeq
         },
         roundCompleted: false,
         events: [{ gameId: 'memory-duel', type: 'flip', seat, row: r, col: c }],
-        cues: []
+        cues: [
+          {
+            gameId: 'memory-duel',
+            type: 'flip',
+            sound: {
+              id: 'mem-flip',
+              tones: [
+                { freq: 520, endFreq: 680, durationMs: 55, wave: 'sine', gain: 0.08, filterHz: 2000 }
+              ]
+            }
+          }
+        ]
       };
     }
 
@@ -344,9 +446,11 @@ export const memoryDuelModule = {
     if (matched) {
       firstCard.matchedBy = seat;
       nextCards[idx].matchedBy = seat;
+      nextCellSeq[firstIdx] = ctx.actionSeq;
       nextScores[seat] += 1;
+      const nextStreak = state.streak + 1;
       const nonTrapLeft = nextCards.some(
-        (x) => x.matchedBy === null && x.symbol !== TRAP_SYMBOL
+        (x) => x.matchedBy === null && x.symbol !== MEMORY_TRAP_SYMBOL
       );
 
       let winnerSeat: number | null = null;
@@ -358,36 +462,52 @@ export const memoryDuelModule = {
         winnerSeat = leaders.length === 1 ? leaders[0] : null;
       }
 
-      cues.push({
-        gameId: 'memory-duel',
-        type: matched && !nonTrapLeft ? 'win' : 'match',
-        banner: {
-          text: !nonTrapLeft
-            ? { ru: 'ВСЕ ПАРЫ!', en: 'ALL MATCHED!' }
-            : { ru: `ПАРА ${card.symbol}!`, en: `MATCH ${card.symbol}!` },
-          color: '#6f52d4',
-          style: !nonTrapLeft ? ('splash' as const) : ('pill' as const),
-          shake: !nonTrapLeft,
-          durationMs: 850
-        },
-        sound: {
-          id: 'memory-match',
-          tones: [
-            { freq: 523, durationMs: 80, wave: 'sine', gain: 0.12 },
-            { freq: 784, durationMs: 120, delayMs: 65, wave: 'triangle', gain: 0.12 }
-          ]
+      const pitchBoost = Math.min(nextStreak - 1, 4) * 55;
+      const cues = [
+        {
+          gameId: 'memory-duel',
+          type: !nonTrapLeft ? 'win' : 'match',
+          banner: {
+            text: !nonTrapLeft
+              ? { ru: 'ВСЕ ПАРЫ!', en: 'ALL MATCHED!' }
+              : nextStreak >= 2
+                ? { ru: `СЕРИЯ ×${nextStreak}!`, en: `STREAK ×${nextStreak}!` }
+                : { ru: 'ПАРА!', en: 'MATCH!' },
+            color: ACCENT,
+            style: !nonTrapLeft || nextStreak >= 2 ? ('splash' as const) : ('pill' as const),
+            tiltDeg: !nonTrapLeft ? -4 : 3,
+            shake: !nonTrapLeft,
+            durationMs: !nonTrapLeft ? 950 : 820
+          },
+          sound: {
+            id: !nonTrapLeft ? 'mem-win' : 'mem-match',
+            tones: !nonTrapLeft
+              ? [
+                  { freq: 523, durationMs: 85, wave: 'triangle', gain: 0.13, filterHz: 2200 },
+                  { freq: 659, delayMs: 80, durationMs: 95, wave: 'triangle', gain: 0.13, filterHz: 2400 },
+                  { freq: 784, delayMs: 165, durationMs: 185, wave: 'sine', gain: 0.14, filterHz: 2600 }
+                ]
+              : [
+                  { freq: 523 + pitchBoost, durationMs: 75, wave: 'sine', gain: 0.12, filterHz: 2100 },
+                  { freq: 784 + pitchBoost, delayMs: 65, durationMs: 120, wave: 'triangle', gain: 0.12, filterHz: 2400 }
+                ]
+          },
+          haptic: { pattern: !nonTrapLeft ? [28, 30, 48] : [18, 16], reason: 'impact' as const }
         }
-      });
+      ];
 
       return {
         ok: true as const,
         state: {
           ...state,
           cards: nextCards,
+          cellSeq: nextCellSeq,
           scores: nextScores,
           flippedIndices: [],
           lastMismatch: [],
           turnSeat: seat,
+          turnsInRound: !nonTrapLeft ? 0 : state.turnsInRound,
+          streak: nextStreak,
           finished: !nonTrapLeft,
           winnerSeat,
           seq: ctx.actionSeq
@@ -405,26 +525,49 @@ export const memoryDuelModule = {
               }
             }
           : {}),
-        events: [{ gameId: 'memory-duel', type: 'match', seat, row: r, col: c }],
+        events: [{
+          gameId: 'memory-duel',
+          type: 'match',
+          seat,
+          row: r,
+          col: c,
+          payload: { streak: nextStreak, score: nextScores[seat], symbol: card.symbol }
+        }],
         cues
       };
     }
 
+    const roundDone = state.turnsInRound + 1 >= state.playerCount;
     return {
       ok: true as const,
       state: {
         ...state,
+        cellSeq: nextCellSeq,
         flippedIndices: [],
         lastMismatch: [
           { idx: firstIdx, symbol: firstCard.symbol },
           { idx, symbol: card.symbol }
         ],
         turnSeat: (seat + 1) % state.playerCount,
+        turnsInRound: roundDone ? 0 : state.turnsInRound + 1,
+        streak: 0,
         seq: ctx.actionSeq
       },
-      roundCompleted: true,
+      roundCompleted: roundDone,
       events: [{ gameId: 'memory-duel', type: 'mismatch', seat, row: r, col: c }],
-      cues: []
+      cues: [
+        {
+          gameId: 'memory-duel',
+          type: 'mismatch',
+          sound: {
+            id: 'mem-miss',
+            tones: [
+              { freq: 300, endFreq: 220, durationMs: 85, wave: 'triangle', gain: 0.08, filterHz: 950 },
+              { freq: 220, endFreq: 175, delayMs: 70, durationMs: 100, wave: 'sine', gain: 0.07, filterHz: 750 }
+            ]
+          }
+        }
+      ]
     };
   }
 };

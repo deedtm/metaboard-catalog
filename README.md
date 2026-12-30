@@ -24,9 +24,9 @@ Three starter games of escalating complexity demonstrate the exact same contract
 
 | Level | Game | What it demonstrates |
 | --- | --- | --- |
-| Beginner | [`connect-four`](games/connect-four/) | Grid game (default 8×8, adapts to 6×7–10×10), gravity drop, 4-in-a-row win detection, basic icon |
-| Intermediate | [`corners`](games/corners/) | Multi-step selection, BFS jump chains, `flipForSeat1`, `settingsSchema`, `modeRules`, HUD, cues |
-| Advanced | [`memory-duel`](games/memory-duel/) | 2–6 players, secret card hiding (`projectState`), traps mode, bonus turns, prefixed CSS styles & transitions |
+| Beginner | [`connect-four`](games/connect-four/) | Adaptive grid (8×8 default, 6×7–10×10), full `1+1` round pacing, gravity drop animation, threat cue, sounds, crisp vector icon |
+| Intermediate | [`corners`](games/corners/) | Goal-corner shading, BFS jump chains, `flipForSeat1`, `settingsSchema`, `modeRules`, full `1+1` round pacing, HUD, cues, and Chaos link (`corners-surge` → Minesweeper / Reversi) |
+| Advanced | [`memory-duel`](games/memory-duel/) | 2–6 players, secret card hiding (`projectState`), traps mode, full-round pacing, pure SVG glyphs, streaks, and 2 Chaos links (`memory-insight` → official games & `memory-echo-shift` → Connect Four / Corners) |
 
 ## Submitting a Game
 
